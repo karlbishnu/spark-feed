@@ -1,9 +1,6 @@
 name: Generate and Deploy RSS Feed
 
 on:
-  schedule:
-    # 매일 한국 시간 오전 06:30 (UTC 21:30) 실행
-    - cron: '30 21 * * *'
   push:
     paths:
       - 'content/**'
@@ -13,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -29,22 +26,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Fetch and Summarize via Gemini API
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-        run: python fetch_and_summarize.py
-
-      - name: Commit and Push new posts
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add content/
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: add daily curated posts" && git push)
+      - name: Install RSS build dependencies
+        run: pip install python-frontmatter feedgen markdown
 
       - name: Build RSS feed
         run: python build_rss.py
